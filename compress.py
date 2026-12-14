@@ -2,6 +2,7 @@ import sys
 import os
 import pathlib
 import shutil
+import zipfile
 
 from helpers.util import *
 from helpers import env, util, unreal
@@ -17,6 +18,18 @@ def compress():
 
 class InvalidCompressError(Exception):
     pass
+
+
+def write_zip(source_path, destination):
+    root = os.path.dirname(os.path.abspath(source_path))
+    with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED, allowZip64=True, compresslevel=9) as archive:
+        for current_dir, dirnames, filenames in os.walk(source_path):
+            relative_dir = os.path.relpath(current_dir, root)
+            if not filenames and not dirnames:
+                archive.write(current_dir, relative_dir)
+            for filename in filenames:
+                archive.write(os.path.join(current_dir, filename),
+                    os.path.join(relative_dir, filename))
 
 
 @click.command()
@@ -38,10 +51,6 @@ def plugin(name, path, build_path, zip_path):
         zip_path = os.path.abspath(zip_path)
 
     temp_path = os.path.join(zip_path, plugin.name)
-    temp_path_rel = os.path.join('.', plugin.name)
-
-    install('py7zr')
-    import py7zr
 
     print("Clean destination folder")
     if not os.path.exists(zip_path):
@@ -77,15 +86,11 @@ def plugin(name, path, build_path, zip_path):
             addt_plugin = os.path.join(temp_path, addt_plugin)
             addt_name = os.path.basename(addt_plugin)
             for f in ["Docs", "Binaries", "Intermediate"]: shutil.rmtree(os.path.join(addt_plugin, f), True) # Remove unwanted folders
-            os.chdir(os.path.dirname(addt_plugin))
-            with py7zr.SevenZipFile(os.path.join(zip_path, f'{addt_name}.zip'), 'w') as f:
-                f.writeall(addt_name)
+            write_zip(addt_plugin, os.path.join(zip_path, f'{addt_name}.zip'))
             shutil.rmtree(addt_plugin, True)
 
     print("Compress Plugin with Binaries")
-    os.chdir(zip_path)
-    with py7zr.SevenZipFile(file_bin, 'w') as f:
-        f.writeall(temp_path_rel)
+    write_zip(temp_path, file_bin)
 
     print("Cleanup Plugin Binaries")
     # Strip binaries everywhere in the package, including additional plugins' folders
@@ -94,9 +99,7 @@ def plugin(name, path, build_path, zip_path):
         shutil.rmtree(binary_dir, ignore_errors=True)
 
     print("Compress Plugin without Binaries")
-    os.chdir(zip_path)
-    with py7zr.SevenZipFile(file, 'w') as f:
-        f.writeall(temp_path_rel)
+    write_zip(temp_path, file)
 
     print("Clean temporaries")
     remove(temp_path)
