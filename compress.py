@@ -1,5 +1,6 @@
 import sys
 import os
+import pathlib
 import shutil
 
 from helpers.util import *
@@ -68,9 +69,10 @@ def plugin(name, path, build_path, zip_path):
                     os.path.join(temp_path, 'Config'))
 
     plugin_build = util.import_from_path(plugin.name, os.path.join(plugin.path, "build.py"))
-    if plugin_build and plugin_build.compress_additional_plugins:
+    compress_additional_plugins = getattr(plugin_build, 'compress_additional_plugins', None)
+    if compress_additional_plugins:
         print("Compress Additional Plugins")
-        additional_plugins = plugin_build.compress_additional_plugins()
+        additional_plugins = compress_additional_plugins()
         for addt_plugin in additional_plugins:
             addt_plugin = os.path.join(temp_path, addt_plugin)
             addt_name = os.path.basename(addt_plugin)
@@ -86,7 +88,10 @@ def plugin(name, path, build_path, zip_path):
         f.writeall(temp_path_rel)
 
     print("Cleanup Plugin Binaries")
-    shutil.rmtree(os.path.join(temp_path, 'Binaries'))
+    # Strip binaries everywhere in the package, including additional plugins' folders
+    binary_dirs = [path for path in pathlib.Path(temp_path).rglob('Binaries') if path.is_dir()]
+    for binary_dir in binary_dirs:
+        shutil.rmtree(binary_dir, ignore_errors=True)
 
     print("Compress Plugin without Binaries")
     os.chdir(zip_path)
