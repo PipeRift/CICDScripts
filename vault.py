@@ -1,6 +1,6 @@
 import os
 
-from helpers import env, engine
+from helpers import env, unreal
 from helpers.util import *
 from helpers.vault import Vault
 
@@ -18,8 +18,8 @@ def vaultCLI():
 @click.option('-p', '--path', envvar="CI_PATH", type=click.Path(), help="Path that contains all plugin/project files")
 @click.option('-z', '--zip-path', envvar="CI_ZIP_PATH", type=click.Path(exists=True), help="Folder that will contain the vault (default: {path}/Package)")
 @click.option('-v', '--vault-path', envvar="CI_VAULT_PATH", type=click.Path(exists=True), help="Folder that will contain the vault (default: {path}/Vault)")
-def upload(plugin_name, path, zip_path, vault_path):
-    plugin = env.Plugin(plugin_name, path, vault_path=vault_path)
+def upload(name, path, zip_path, vault_path):
+    plugin = env.Plugin(name, path, vault_path=vault_path)
 
     if not zip_path:
         zip_path = os.path.join(plugin.path, "Package")
@@ -31,7 +31,7 @@ def upload(plugin_name, path, zip_path, vault_path):
     vault = Vault(os.path.join(env.project_path, "Vault"), env.vault_token)
 
     print("\n-- Copying files")
-    short = engine.as_short(plugin.get_ue_version())
+    short = unreal.as_short(plugin.get_ue_version())
     file = os.path.join(zip_path, f'{plugin.name}_v{plugin.get_version()}_{short}.zip')
     file_bin = os.path.join(zip_path, f'{plugin.name}_v{plugin.get_version()}_{short}_Bin.zip')
     vault.add([file, file_bin], os.path.join(

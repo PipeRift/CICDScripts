@@ -3,7 +3,7 @@ import os
 import shutil
 
 from helpers.util import *
-from helpers import env, util, engine
+from helpers import env, util, unreal
 
 install('click')
 import click  # NOQA
@@ -47,7 +47,7 @@ def plugin(name, path, build_path, zip_path):
         os.makedirs(zip_path)
 
     print("Remove old packaged Plugin")
-    short = engine.as_short(plugin.get_ue_version())
+    short = unreal.as_short(plugin.get_ue_version())
     file = os.path.join(zip_path, f'{plugin.name}_v{plugin.get_version()}_{short}.zip')
     file_bin = os.path.join(zip_path, f'{plugin.name}_v{plugin.get_version()}_{short}_Bin.zip')
     remove(file)
@@ -73,10 +73,11 @@ def plugin(name, path, build_path, zip_path):
         additional_plugins = plugin_build.compress_additional_plugins()
         for addt_plugin in additional_plugins:
             addt_plugin = os.path.join(temp_path, addt_plugin)
+            addt_name = os.path.basename(addt_plugin)
             for f in ["Docs", "Binaries", "Intermediate"]: shutil.rmtree(os.path.join(addt_plugin, f), True) # Remove unwanted folders
             os.chdir(os.path.dirname(addt_plugin))
-            with py7zr.SevenZipFile(f'{os.path.basename(addt_plugin)}.zip', 'w') as f:
-                f.writeall(os.path.basename(addt_plugin))
+            with py7zr.SevenZipFile(os.path.join(zip_path, f'{addt_name}.zip'), 'w') as f:
+                f.writeall(addt_name)
             shutil.rmtree(addt_plugin, True)
 
     print("Compress Plugin with Binaries")

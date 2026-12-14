@@ -12,6 +12,11 @@ if commit_ref_name is None:
 pipeline_url = os.environ.get('CI_PIPELINE_URL')
 vault_token = os.environ.get('CI_VAULT_TOKEN')
 
+# Root of the project being built (also used to place the Vault checkout)
+project_path = os.environ.get('CI_PROJECT_DIR')
+if project_path is None:
+    project_path = os.getcwd()
+
 
 class InvalidProjectError(Exception):
     pass
